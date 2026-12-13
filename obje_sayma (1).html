@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obje Sayma</title>
+<style>
+  :root {
+    --bg: #f3f5f7;
+    --surface: #ffffff;
+    --text: #1c2630;
+    --muted: #5d6b78;
+    --line: #d5dce2;
+    --accent: #0f6e78;
+    --accent-dark: #0a545c;
+    --ok: #1b7a3d;
+    --ok-bg: #e3f4ea;
+    --nok: #b42318;
+    --nok-bg: #fce8e6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .sayfa { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .alt-baslik { margin: 0 0 24px; color: var(--muted); }
+  .izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 760px) { .izgara { grid-template-columns: 1fr; } }
+  .kart {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .kart h2 { font-size: 1.1rem; margin: 0 0 14px; }
+  label { display: block; font-weight: 600; margin: 0 0 6px; }
+  .alan { margin-bottom: 18px; }
+  .ipucu { font-size: 0.85rem; color: var(--muted); margin: 6px 0 0; }
+
+  .yukleme {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 220px; padding: 16px; text-align: center;
+    border: 2px dashed var(--line); border-radius: 8px;
+    background: #fafbfc; cursor: pointer; color: var(--muted);
+  }
+  .yukleme:hover, .yukleme.surukle { border-color: var(--accent); background: #eef7f8; }
+  .yukleme:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .yukleme input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .yukleme.dolu { padding: 8px; min-height: 0; }
+  .yukleme img { display: none; max-width: 100%; max-height: 420px; border-radius: 4px; }
+  .yukleme.dolu img { display: block; }
+  .yukleme.dolu .yukleme-metin { display: none; }
+  .dosya-bilgi { font-size: 0.85rem; color: var(--muted); margin-top: 8px; word-break: break-all; }
+
+  input[type="number"], input[type="password"] {
+    width: 100%; padding: 10px 12px; font-size: 1rem;
+    border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text);
+  }
+  input[type="number"]:focus, input[type="password"]:focus {
+    outline: 3px solid rgba(15, 110, 120, 0.35); border-color: var(--accent);
+  }
+  .anahtar-satir { display: flex; gap: 8px; }
+  .anahtar-satir button {
+    flex: none; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px;
+    background: #fff; color: var(--text); font-size: 0.9rem; cursor: pointer;
+  }
+  .anahtar-satir button:hover { background: #f1f4f6; }
+
+  #analizBtn {
+    width: 100%; padding: 12px; font-size: 1.05rem; font-weight: 600;
+    color: #fff; background: var(--accent); border: 0; border-radius: 6px; cursor: pointer;
+  }
+  #analizBtn:hover:not(:disabled) { background: var(--accent-dark); }
+  #analizBtn:disabled { background: #9db8bc; cursor: not-allowed; }
+  #analizBtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .durum { min-height: 1.4em; margin: 10px 0 0; font-size: 0.9rem; color: var(--muted); }
+  .durum.hata { color: var(--nok); }
+
+  .sonuc { margin: 0; padding: 0; display: grid; gap: 0; }
+  .sonuc div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .sonuc dt { color: var(--muted); }
+  .sonuc dd { margin: 0; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .karar {
+    margin-top: 16px; padding: 14px; text-align: center; border-radius: 6px;
+    font-size: 1.4rem; font-weight: 700; background: #eef1f4; color: var(--muted);
+  }
+  .karar.ok { background: var(--ok-bg); color: var(--ok); }
+  .karar.nok { background: var(--nok-bg); color: var(--nok); }
+
+  /* Klasik yöntem ayarları */
+  .ayar-grup { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: #fafbfc; }
+  .ayar-grup legend { padding: 0 6px; font-weight: 600; }
+  .ayar-satir { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .ayar-satir > label, .ayar-satir > span { margin: 0; min-width: 118px; font-weight: 500; }
+  .ayar-satir input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .ayar-satir output { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+  .secenek { display: inline-flex; align-items: center; gap: 6px; margin: 0 14px 0 0; font-weight: 500; }
+  select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 0.95rem; background: #fff; }
+  .klasik-kart { margin-top: 20px; }
+  .canvaslar { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .canvaslar { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  .mesaj { margin: 12px 0 0; padding: 10px 12px; border-radius: 6px; background: var(--nok-bg); color: var(--nok); font-size: 0.92rem; }
+  .guven { margin-top: 14px; padding: 10px 12px; border-radius: 6px; font-weight: 600; background: #eef1f4; color: var(--muted); }
+  .guven.yuksek { background: var(--ok-bg); color: var(--ok); }
+  .guven.dusuk { background: #fff1db; color: #9a5b00; }
+</style>
+</head>
+<body>
+<main class="sayfa">
+  <h1>Obje Sayma</h1>
+  <p class="alt-baslik">Fotoğraftaki objeleri klasik yöntemle ve Gemini ile sayın, sonucu beklenen adetle karşılaştırın.</p>
+
+  <div class="izgara">
+    <section class="kart" aria-labelledby="girdiBaslik">
+      <h2 id="girdiBaslik">Girdiler</h2>
+
+      <div class="alan">
+        <label for="dosya">Fotoğraf</label>
+        <label class="yukleme" id="yuklemeAlani" for="dosya">
+          <input type="file" id="dosya" accept="image/*">
+          <span class="yukleme-metin">Fotoğraf seçmek için tıklayın<br>veya buraya sürükleyip bırakın</span>
+          <img id="onizleme" alt="Yüklenen fotoğraf">
+        </label>
+        <div class="dosya-bilgi" id="dosyaBilgi"></div>
+      </div>
+
+      <div class="alan">
+        <label for="beklenen">Beklenen adet</label>
+        <input type="number" id="beklenen" min="0" step="1" inputmode="numeric" placeholder="Örn. 12">
+      </div>
+
+      <fieldset class="ayar-grup">
+        <legend>Klasik yöntem ayarları</legend>
+        <div class="ayar-satir">
+          <span>Nesneler</span>
+          <div>
+            <label class="secenek"><input type="radio" name="mod" value="koyu" checked> Koyu</label>
+            <label class="secenek"><input type="radio" name="mod" value="acik"> Açık</label>
+          </div>
+        </div>
+        <div class="ayar-satir">
+          <label class="secenek"><input type="checkbox" id="otsu" checked> Eşiği otomatik bul (Otsu)</label>
+        </div>
+        <div class="ayar-satir">
+          <label for="esik">Eşik</label>
+          <input type="range" id="esik" min="0" max="255" value="128" disabled>
+          <output id="esikDeger">128</output>
+        </div>
+        <div class="ayar-satir">
+          <label for="minAlan">Min. alan (px)</label>
+          <input type="range" id="minAlan" min="0" max="2000" step="10" value="100">
+          <output id="minAlanDeger">100</output>
+        </div>
+        <div class="ayar-satir">
+          <label for="komsuluk">Komşuluk</label>
+          <select id="komsuluk">
+            <option value="4">4 komşuluk</option>
+            <option value="8" selected>8 komşuluk</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <div class="alan">
+        <label for="apiKey">Gemini API anahtarı</label>
+        <div class="anahtar-satir">
+          <input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="Anahtarı buraya yapıştırın">
+          <button type="button" id="gosterBtn" aria-pressed="false">Göster</button>
+        </div>
+        <p class="ipucu">Anahtar yalnızca bu sayfada, çalışma anında tutulur. Dosyaya kaydedilmez.</p>
+      </div>
+
+      <button type="button" id="analizBtn">Analiz Et</button>
+      <p class="durum" id="durum" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="kart" aria-labelledby="sonucBaslik">
+      <h2 id="sonucBaslik">Sonuç</h2>
+      <dl class="sonuc">
+        <div><dt>Klasik yöntem sayısı</dt><dd id="sKlasik">—</dd></div>
+        <div><dt>Gemini sayısı</dt><dd id="sGemini">—</dd></div>
+        <div><dt>Beklenen sayı</dt><dd id="sBeklenen">—</dd></div>
+        <div><dt>Fark (Klasik − beklenen)</dt><dd id="sFark">—</dd></div>
+        <div><dt>Fark (Gemini − beklenen)</dt><dd id="sFarkGemini">—</dd></div>
+      </dl>
+      <div class="guven" id="sGuven">Güven: belirlenemedi</div>
+      <p class="mesaj" id="geminiMesaj" role="alert" hidden></p>
+      <div class="karar" id="sKarar">Karar bekleniyor</div>
+    </section>
+  </div>
+
+  <section class="kart klasik-kart" id="klasikKart" hidden aria-labelledby="klasikBaslik">
+    <h2 id="klasikBaslik">Klasik yöntem çıktısı</h2>
+    <div class="canvaslar">
+      <div>
+        <canvas id="cvSonuc"></canvas>
+        <p class="ipucu" id="klasikBilgi"></p>
+      </div>
+      <div>
+        <canvas id="cvIkili"></canvas>
+        <p class="ipucu">İkili görüntü: beyaz nesne, koyu gri elenen gürültü.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ===== AYAR: Kullanılacak Gemini modeli. Değiştirmek için yalnızca bu satırı düzenleyin. =====
+const GEMINI_MODEL = "gemini-3.6-flash";   // alternatifler: "gemini-3.5-flash", "gemini-3.5-flash-lite"
+
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const dosyaGirdi = $("dosya");
+  const yuklemeAlani = $("yuklemeAlani");
+  const onizleme = $("onizleme");
+  const dosyaBilgi = $("dosyaBilgi");
+  const beklenenGirdi = $("beklenen");
+  const apiKeyGirdi = $("apiKey");
+  const gosterBtn = $("gosterBtn");
+  const analizBtn = $("analizBtn");
+  const durum = $("durum");
+
+  // ---------- Yardımcılar ----------
+  function durumYaz(metin, hata) {
+    durum.textContent = metin || "";
+    durum.classList.toggle("hata", !!hata);
+  }
+
+  function sonuclariSifirla() {
+    $("klasikKart").hidden = true;
+    $("geminiMesaj").hidden = true;
+    $("sGuven").textContent = "Güven: belirlenemedi";
+    $("sGuven").className = "guven";
+    sonGemini = null;
+    ["sKlasik", "sGemini", "sBeklenen", "sFark", "sFarkGemini"].forEach((id) => ($(id).textContent = "—"));
+    const karar = $("sKarar");
+    karar.textContent = "Karar bekleniyor";
+    karar.className = "karar";
+  }
+
+  // ---------- Fotoğraf yükleme ----------
+  function dosyayiYukle(dosya) {
+    if (!dosya) return;
+    if (!dosya.type.startsWith("image/")) {
+      durumYaz("Lütfen bir görüntü dosyası seçin (JPG, PNG vb.).", true);
+      return;
+    }
+    if (onizleme.src.startsWith("blob:")) URL.revokeObjectURL(onizleme.src);
+    onizleme.src = URL.createObjectURL(dosya);
+    yuklemeAlani.classList.add("dolu");
+    dosyaBilgi.textContent = dosya.name + " (" + (dosya.size / 1024).toFixed(0) + " KB)";
+    durumYaz("");
+    sonuclariSifirla();
+  }
+
+  dosyaGirdi.addEventListener("change", () => dosyayiYukle(dosyaGirdi.files[0]));
+
+  ["dragenter", "dragover"].forEach((olay) =>
+    yuklemeAlani.addEventListener(olay, (e) => {
+      e.preventDefault();
+      yuklemeAlani.classList.add("surukle");
+    })
+  );
+  ["dragleave", "drop"].forEach((olay) =>
+    yuklemeAlani.addEventListener(olay, (e) => {
+      e.preventDefault();
+      yuklemeAlani.classList.remove("surukle");
+    })
+  );
+  yuklemeAlani.addEventListener("drop", (e) => {
+    const dosya = e.dataTransfer.files[0];
+    if (dosya) {
+      try { dosyaGirdi.files = e.dataTransfer.files; } catch (_) {}
+      dosyayiYukle(dosya);
+    }
+  });
+
+  // ---------- API anahtarı göster/gizle ----------
+  gosterBtn.addEventListener("click", () => {
+    const gizli = apiKeyGirdi.type === "password";
+    apiKeyGirdi.type = gizli ? "text" : "password";
+    gosterBtn.textContent = gizli ? "Gizle" : "Göster";
+    gosterBtn.setAttribute("aria-pressed", String(gizli));
+  });
+
+  // ---------- Analiz fonksiyonları ----------
+  // ---- Klasik yöntem: gri tonlama + Otsu eşikleme + bağlantılı bileşen etiketleme ----
+  const esikKaydirici = $("esik");
+  const esikDeger = $("esikDeger");
+  const otsuKutusu = $("otsu");
+  const minAlanKaydirici = $("minAlan");
+  const minAlanDeger = $("minAlanDeger");
+  const komsulukSecimi = $("komsuluk");
+  let sonGemini = null; // Ayar değişince paneli yeniden doldurmak için saklanır
+
+  // Otsu yöntemi: sınıflar arası varyansı en büyük yapan eşiği bulur.
+  function otsuEsigi(gri) {
+    const hist = new Array(256).fill(0);
+    for (let i = 0; i < gri.length; i++) hist[gri[i]]++;
+    const toplam = gri.length;
+    let tumAgirlik = 0;
+    for (let t = 0; t < 256; t++) tumAgirlik += t * hist[t];
+
+    let arkaAdet = 0, arkaAgirlik = 0, enIyiVaryans = -1, esik = 128;
+    for (let t = 0; t < 256; t++) {
+      arkaAdet += hist[t];                 // eşiğin altındaki piksel sayısı
+      if (arkaAdet === 0) continue;
+      const onAdet = toplam - arkaAdet;    // eşiğin üstündeki piksel sayısı
+      if (onAdet === 0) break;
+      arkaAgirlik += t * hist[t];
+      const ort1 = arkaAgirlik / arkaAdet;
+      const ort2 = (tumAgirlik - arkaAgirlik) / onAdet;
+      const varyans = arkaAdet * onAdet * (ort1 - ort2) * (ort1 - ort2);
+      if (varyans > enIyiVaryans) { enIyiVaryans = varyans; esik = t; }
+    }
+    return esik;
+  }
+
+  // Klasik görüntü işleme ile objeleri sayar. Bir sayı (number) döndürür.
+  async function klasikYontemSay(gorselElemani) {
+    // 1) Fotoğrafı canvas'a çiz (genişlik en fazla 800 px)
+    const oran = Math.min(1, 800 / gorselElemani.naturalWidth);
+    const w = Math.max(1, Math.round(gorselElemani.naturalWidth * oran));
+    const h = Math.max(1, Math.round(gorselElemani.naturalHeight * oran));
+    const cvSonuc = $("cvSonuc");
+    cvSonuc.width = w; cvSonuc.height = h;
+    const ctx = cvSonuc.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(gorselElemani, 0, 0, w, h);
+    const px = ctx.getImageData(0, 0, w, h).data;
+
+    // 2) Gri tonlama (parlaklık ağırlıkları: 0.299 R + 0.587 G + 0.114 B)
+    const gri = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < gri.length; i++, p += 4) {
+      gri[i] = Math.round(0.299 * px[p] + 0.587 * px[p + 1] + 0.114 * px[p + 2]);
+    }
+
+    // 3) Eşik: otomatik (Otsu) ya da elle kaydırıcıdan
+    if (otsuKutusu.checked) esikKaydirici.value = otsuEsigi(gri);
+    const esik = Number(esikKaydirici.value);
+    esikDeger.textContent = esik;
+    const nesneKoyu = document.querySelector('input[name="mod"]:checked').value === "koyu";
+
+    // İkili görüntü: 1 = nesne, 0 = arka plan
+    const ikili = new Uint8Array(w * h);
+    for (let i = 0; i < ikili.length; i++) {
+      ikili[i] = (nesneKoyu ? gri[i] <= esik : gri[i] > esik) ? 1 : 0;
+    }
+
+    // 4) Bağlantılı bileşen etiketleme (yığın tabanlı alan doldurma)
+    const sekizKomsu = komsulukSecimi.value === "8";
+    const etiket = new Int32Array(w * h);   // 0 = henüz etiketlenmedi
+    const yigin = new Int32Array(w * h);    // her piksel en fazla bir kez eklenir
+    const bilesenler = [];
+    for (let baslangic = 0; baslangic < ikili.length; baslangic++) {
+      if (!ikili[baslangic] || etiket[baslangic]) continue;
+      const no = bilesenler.length + 1;
+      let ust = 0;
+      yigin[ust++] = baslangic;
+      etiket[baslangic] = no;
+      const b = { no: no, alan: 0, minX: w, minY: h, maxX: 0, maxY: 0 };
+      while (ust > 0) {
+        const k = yigin[--ust];
+        const x = k % w, y = (k - x) / w;
+        b.alan++;
+        if (x < b.minX) b.minX = x;
+        if (x > b.maxX) b.maxX = x;
+        if (y < b.minY) b.minY = y;
+        if (y > b.maxY) b.maxY = y;
+        // Komşuları gez (4 komşuluk: çaprazlar atlanır)
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            if (!sekizKomsu && dx !== 0 && dy !== 0) continue;
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            const n = ny * w + nx;
+            if (ikili[n] && !etiket[n]) { etiket[n] = no; yigin[ust++] = n; }
+          }
+        }
+      }
+      bilesenler.push(b);
+    }
+
+    // 5) Küçük bileşenleri (gürültü) ele
+    const minAlan = Number(minAlanKaydirici.value);
+    minAlanDeger.textContent = minAlan;
+    const nesneler = bilesenler.filter((b) => b.alan >= minAlan);
+    const gecerli = new Uint8Array(bilesenler.length + 1);
+    nesneler.forEach((b) => (gecerli[b.no] = 1));
+
+    // 7) İkili görüntü önizlemesi (beyaz: nesne, koyu gri: elenen gürültü)
+    const cvIkili = $("cvIkili");
+    cvIkili.width = w; cvIkili.height = h;
+    const ctxI = cvIkili.getContext("2d");
+    const cikti = ctxI.createImageData(w, h);
+    for (let i = 0; i < etiket.length; i++) {
+      const deger = etiket[i] ? (gecerli[etiket[i]] ? 255 : 90) : 0;
+      cikti.data[i * 4] = cikti.data[i * 4 + 1] = cikti.data[i * 4 + 2] = deger;
+      cikti.data[i * 4 + 3] = 255;
+    }
+    ctxI.putImageData(cikti, 0, 0);
+
+    // 6) Kalan nesnelerin etrafına kutu çiz ve numara yaz
+    ctx.lineWidth = 2;
+    ctx.font = "bold 14px Segoe UI, Arial, sans-serif";
+    ctx.textBaseline = "top";
+    nesneler.forEach((b, i) => {
+      ctx.strokeStyle = "#e11d48";
+      ctx.strokeRect(b.minX, b.minY, b.maxX - b.minX + 1, b.maxY - b.minY + 1);
+      const yazi = String(i + 1);
+      const genislik = ctx.measureText(yazi).width + 6;
+      ctx.fillStyle = "#e11d48";
+      ctx.fillRect(b.minX, b.minY, genislik, 18);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(yazi, b.minX + 3, b.minY + 2);
+    });
+
+    $("klasikBilgi").textContent = "Eşik: " + esik + " | Bulunan bileşen: " + bilesenler.length +
+      " | Elenen gürültü: " + (bilesenler.length - nesneler.length) + " | Sayılan nesne: " + nesneler.length;
+    $("klasikKart").hidden = false;
+    return nesneler.length;
+  }
+
+  // ---- Gemini ile sayım ----
+  const GEMINI_ADRES = "https://generativelanguage.googleapis.com/v1beta/models/";
+  const GEMINI_ISTEM = 'Bu fotoğraftaki ayrı küçük nesneleri say. Sadece şu JSON\'u döndür: {"adet": sayı}';
+
+  // Kullanıcıya olduğu gibi gösterilecek Türkçe mesaj taşıyan hata türü
+  class GeminiHatasi extends Error {}
+
+  // Fotoğrafı en uzun kenarı 1024 px olacak şekilde küçültüp base64 JPEG verisi döndürür
+  function gorseliBase64Yap(img) {
+    const oran = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * oran));
+    const h = Math.max(1, Math.round(img.naturalHeight * oran));
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    const c = cv.getContext("2d");
+    c.fillStyle = "#fff";            // şeffaf PNG'ler JPEG'e çevrilirken siyah olmasın
+    c.fillRect(0, 0, w, h);
+    c.drawImage(img, 0, 0, w, h);
+    return cv.toDataURL("image/jpeg", 0.9).split(",")[1];   // "data:...;base64," önekini at
+  }
+
+  // Gemini yanıt metninden {"adet": sayı} değerini güvenle çıkarır
+  function geminiYanitiniAyristir(metin) {
+    const temiz = String(metin).replace(/```(?:json)?/gi, "").trim();   // kod bloğu işaretlerini temizle
+    const eslesme = temiz.match(/\{[\s\S]*\}/);                         // metindeki ilk {...} bloğunu al
+    if (!eslesme) throw new GeminiHatasi("Gemini yanıtı JSON biçiminde değil. Tekrar deneyin.");
+    let veri;
+    try {
+      veri = JSON.parse(eslesme[0]);
+    } catch (_) {
+      throw new GeminiHatasi("Gemini yanıtındaki JSON bozuk geldi. Tekrar deneyin.");
+    }
+    const adet = Number(veri.adet);
+    if (veri.adet == null || veri.adet === "" || !isFinite(adet) || adet < 0) {
+      throw new GeminiHatasi("Gemini yanıtında geçerli bir adet değeri yok. Tekrar deneyin.");
+    }
+    return Math.round(adet);
+  }
+
+  // Gemini API ile objeleri sayar. Bir sayı döndürür, sorun olursa GeminiHatasi fırlatır.
+  async function geminiIleSay(gorselElemani, apiKey) {
+    if (!apiKey) throw new GeminiHatasi("API anahtarı girilmedi. Anahtarı girip tekrar deneyin.");
+
+    const govde = {
+      contents: [{
+        parts: [
+          { text: GEMINI_ISTEM },
+          { inline_data: { mime_type: "image/jpeg", data: gorseliBase64Yap(gorselElemani) } }
+        ]
+      }],
+      generationConfig: { responseMimeType: "application/json" }
+    };
+
+    // 60 saniyede yanıt gelmezse isteği iptal et
+    const kontrol = new AbortController();
+    const zamanAsimi = setTimeout(() => kontrol.abort(), 60000);
+    let yanit;
+    try {
+      // Anahtar adrese değil başlığa konur; hiçbir yere yazdırılmaz ve kaydedilmez
+      yanit = await fetch(GEMINI_ADRES + encodeURIComponent(GEMINI_MODEL) + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(govde),
+        signal: kontrol.signal
+      });
+    } catch (hata) {
+      if (hata.name === "AbortError") throw new GeminiHatasi("Gemini 60 saniye içinde yanıt vermedi. Tekrar deneyin.");
+      throw new GeminiHatasi("Ağ hatası: Gemini'ye ulaşılamadı. İnternet bağlantınızı kontrol edin.");
+    } finally {
+      clearTimeout(zamanAsimi);
+    }
+
+    // HTTP hata kodlarını anlaşılır mesajlara çevir
+    if (!yanit.ok) {
+      const detay = await yanit.json().catch(() => null);
+      const apiMesaji = String((detay && detay.error && detay.error.message) || "").slice(0, 200);
+      if (yanit.status === 400 && /api key/i.test(apiMesaji)) throw new GeminiHatasi("API anahtarı geçersiz. Anahtarı kontrol edin.");
+      if (yanit.status === 400) throw new GeminiHatasi("İstek geçersiz (400). " + apiMesaji);
+      if (yanit.status === 401 || yanit.status === 403) throw new GeminiHatasi("API anahtarı reddedildi veya bu işlem için yetkisi yok (" + yanit.status + ").");
+      if (yanit.status === 404) throw new GeminiHatasi("Model bulunamadı (404). Kodun en üstündeki GEMINI_MODEL adını kontrol edin.");
+      if (yanit.status === 429) throw new GeminiHatasi("İstek limiti aşıldı (429). Biraz bekleyip tekrar deneyin.");
+      if (yanit.status >= 500) throw new GeminiHatasi("Gemini sunucusunda geçici bir sorun var (" + yanit.status + "). Tekrar deneyin.");
+      throw new GeminiHatasi("Gemini beklenmeyen bir hata döndürdü (" + yanit.status + "). " + apiMesaji);
+    }
+
+    let json;
+    try {
+      json = await yanit.json();
+    } catch (_) {
+      throw new GeminiHatasi("Gemini yanıtı okunamadı. Tekrar deneyin.");
+    }
+    if (json.promptFeedback && json.promptFeedback.blockReason) {
+      throw new GeminiHatasi("Gemini bu fotoğrafı güvenlik filtresi nedeniyle işlemedi.");
+    }
+    const parcalar = (json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
+    const metin = parcalar.map((p) => p.text || "").join("");
+    if (!metin.trim()) throw new GeminiHatasi("Gemini boş yanıt döndürdü. Tekrar deneyin.");
+    return geminiYanitiniAyristir(metin);
+  }
+
+  // ---------- Sonuç paneli ----------
+  // Karar mantığı:
+  //  - Fark = sistem sayısı − beklenen adet (her yöntem için ayrı hesaplanır)
+  //  - Güven: iki yöntem aynı sayıyı verirse "Yüksek", farklıysa "Düşük"
+  //  - Karar: Klasik yöntem sayısı beklenen adede eşitse OK, değilse NOK
+  function sonucuGoster(klasik, gemini, beklenen) {
+    const sayiMi = (x) => typeof x === "number" && isFinite(x);
+    const isaretli = (n) => (n > 0 ? "+" + n : String(n));
+    $("sKlasik").textContent = sayiMi(klasik) ? klasik : "—";
+    $("sGemini").textContent = sayiMi(gemini) ? gemini : "—";
+    $("sBeklenen").textContent = sayiMi(beklenen) ? beklenen : "—";
+
+    // Fark = sistem sayısı − beklenen adet
+    $("sFark").textContent = sayiMi(klasik) && sayiMi(beklenen) ? isaretli(klasik - beklenen) : "—";
+    $("sFarkGemini").textContent = sayiMi(gemini) && sayiMi(beklenen) ? isaretli(gemini - beklenen) : "—";
+
+    // Güven: iki yöntemin uyumuna bakar
+    const guven = $("sGuven");
+    if (sayiMi(klasik) && sayiMi(gemini)) {
+      const uyumlu = klasik === gemini;
+      guven.textContent = uyumlu ? "Güven: Yüksek" : "Güven: Düşük, iki yöntem uyuşmuyor";
+      guven.className = "guven " + (uyumlu ? "yuksek" : "dusuk");
+    } else {
+      guven.textContent = "Güven: belirlenemedi (iki yöntemin de sayısı gerekli)";
+      guven.className = "guven";
+    }
+
+    // Karar: yalnızca klasik yöntem sayısına göre
+    const karar = $("sKarar");
+    if (sayiMi(klasik) && sayiMi(beklenen)) {
+      const ok = klasik === beklenen;
+      karar.textContent = ok ? "OK" : "NOK";
+      karar.className = "karar " + (ok ? "ok" : "nok");
+    } else {
+      karar.textContent = "Karar bekleniyor";
+      karar.className = "karar";
+    }
+  }
+
+  // ---------- Analiz Et ----------
+  analizBtn.addEventListener("click", async () => {
+    if (!yuklemeAlani.classList.contains("dolu")) {
+      durumYaz("Önce bir fotoğraf yükleyin.", true);
+      return;
+    }
+    const beklenen = parseInt(beklenenGirdi.value, 10);
+    if (isNaN(beklenen) || beklenen < 0) {
+      durumYaz("Beklenen adedi girin (0 veya daha büyük bir tam sayı).", true);
+      beklenenGirdi.focus();
+      return;
+    }
+    const apiKey = apiKeyGirdi.value.trim();
+    const mesaj = $("geminiMesaj");
+    mesaj.hidden = true;
+
+    analizBtn.disabled = true;
+    durumYaz("Analiz ediliyor…");
+    try {
+      // Önce klasik sonucu göster, Gemini cevabı gelince paneli tamamla
+      const klasik = await klasikYontemSay(onizleme);
+      sonGemini = null;
+      sonucuGoster(klasik, null, beklenen);
+      durumYaz("Klasik yöntem tamamlandı, Gemini sayıyor…");
+
+      let geminiTamam = true;
+      try {
+        sonGemini = await geminiIleSay(onizleme, apiKey);
+      } catch (hata) {
+        geminiTamam = false;
+        mesaj.textContent = "Gemini: " + (hata instanceof GeminiHatasi ? hata.message : "Beklenmeyen bir hata oluştu.");
+        mesaj.hidden = false;
+      }
+      sonucuGoster(klasik, sonGemini, beklenen);
+      durumYaz(geminiTamam ? "Analiz tamamlandı." : "Klasik yöntem tamamlandı; Gemini sayımı yapılamadı.");
+    } catch (hata) {
+      durumYaz("Analiz sırasında hata oluştu: " + hata.message, true);
+    } finally {
+      analizBtn.disabled = false;
+    }
+  });
+  // ---------- Ayar değişince klasik yöntemi yeniden çalıştır ----------
+  function klasikTekrar() {
+    if (!yuklemeAlani.classList.contains("dolu")) return;
+    esikKaydirici.disabled = otsuKutusu.checked;
+    klasikYontemSay(onizleme).then((klasik) => {
+      const b = parseInt(beklenenGirdi.value, 10);
+      sonucuGoster(klasik, sonGemini, isNaN(b) ? null : b);
+    }).catch((hata) => durumYaz("Klasik yöntem hatası: " + hata.message, true));
+  }
+  esikKaydirici.disabled = otsuKutusu.checked;
+  [esikKaydirici, minAlanKaydirici].forEach((e) => e.addEventListener("input", klasikTekrar));
+  [otsuKutusu, komsulukSecimi].forEach((e) => e.addEventListener("change", klasikTekrar));
+  document.querySelectorAll('input[name="mod"]').forEach((e) => e.addEventListener("change", klasikTekrar));
+})();
+</script>
+</body>
+</html>
